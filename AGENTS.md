@@ -1,42 +1,21 @@
-## Default Agent Workflow
+# ChanceVision CLI
 
-This repository uses the following default workflow for non-trivial work. Agents (Cursor, Codex, Claude Code, etc.) MUST follow it unless the user explicitly overrides it.
+The `chancevision` command, published to npm as `@chancevision/cli`. This repository is public, so nothing internal to Chance belongs in its code, docs, commits or PRs.
 
-### Pipeline
+## What users depend on
 
-1. **grill-me** — Before designing or coding, aggressively clarify goals, constraints, edge cases, and decisions. Prefer `/grill-me` (or the `grill-me` skill). Do not skip this for ambiguous feature/product work.
-2. **superpowers** — After requirements are clear enough, follow Superpowers end-to-end:
-   - `using-superpowers` first (discover and invoke relevant skills before acting)
-   - `brainstorming` → design/spec approval
-   - `writing-plans` → executable plan
-   - `test-driven-development` + `subagent-driven-development` / `executing-plans` → implement
-   - `verification-before-completion` before claiming done
-3. **ponytail** — During implementation and review, force the laziest correct solution: YAGNI, reuse existing code, prefer stdlib/native over new deps, minimize diff and abstraction.
+People and agents script against the published versions, and we can't update those installs. Treat the command, its flags, the `CHANCEVISION_API_KEY` variable and the output as the public API:
 
-### Skill layout (multi-agent)
+- stdout carries only the model's answer, or the raw response with `--json`. Errors and `--verbose` output go to stderr so pipes stay clean.
+- `--verbose` output must be safe to paste into a public issue: no API key and no image data (`redactRequestBody` in `src/commands/see.ts`).
+- The README holds an install prompt that people paste into their agents. Update it when a command or flag changes.
 
-Skills are installed in-repo for Cursor / Codex / Claude Code compatibility.
+## Releasing
 
-Canonical copies live in `.agents/skills/`. Claude Code paths are **symlinks** into that directory (no duplicated files):
+Publish only when asked: an npm release can't be taken back and its version number can't be reused.
 
-| Path | Role |
-|------|------|
-| `.agents/skills/` | Canonical skill files (Cursor, Codex, universal) |
-| `.claude/skills/<name>` | Symlink → `../../.agents/skills/<name>` (Claude Code) |
-| `skills-lock.json` | Lockfile for reproducible installs |
+Creating a GitHub Release runs `.github/workflows/publish.yml`, which runs `npm publish` with the version in `package.json`, so bump that on `main` first. That workflow has not published a version yet: everything on npm so far was published by hand, and the runs for 0.2.1 and 0.2.2 failed. Confirm on npm that the version is there before calling a release done.
 
-Reinstall / refresh from repo root (omit `--copy` so Claude Code gets symlinks):
+## Checks
 
-```bash
-npx skills add mattpocock/skills --skill grill-me -a cursor -a claude-code -a codex -y
-npx skills add DietrichGebert/ponytail --skill ponytail -a cursor -a claude-code -a codex -y
-npx skills add obra/superpowers --skill "*" -a cursor -a claude-code -a codex -y
-```
-
-### When to skip
-
-- Typo / one-line fix / pure docs: skip grill-me and the full Superpowers loop; still keep ponytail-level minimalism.
-- User says "skip workflow" / "just do it": follow the user override.
-
----
-
+CI runs `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm build` and `pnpm test:coverage` (80% minimum, on Node 20 and 22). `pnpm test` alone skips the coverage minimum.
